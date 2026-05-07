@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>CRUD Étudiant</title>
+  <style>
+    body { font-family: Arial; margin: 20px; }
+    input, button { padding: 8px; margin: 5px; }
+    table { border-collapse: collapse; width: 50%; margin-top: 20px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<h2>Gestion Étudiant (CRUD)</h2>
+
+<input type="hidden" id="id">
+
+<input type="text" id="nom" placeholder="Nom étudiant">
+<button onclick="ajouterOuModifier()">Enregistrer</button>
+<button onclick="resetForm()">Reset</button>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Nom</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody id="table"></tbody>
+</table>
+
+<script type="module">
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+const supabase = createClient(
+'TON_SUPABASE_URL',
+'TON_SUPABASE_ANON_KEY'
+)
+
+let editId = null;
+
+// CHARGER LES ETUDIANTS
+async function charger() {
+  const { data } = await supabase
+    .from('etudiant')
+    .select('*')
+    .order('id')
+
+  afficher(data)
+}
+
+charger()
+
+// CREATE + UPDATE
+window.ajouterOuModifier = async function () {
+  const nom = document.getElementById("nom").value
+
+  if (!nom) return alert("Nom obligatoire")
+
+  if (editId) {
+    await supabase
+      .from('etudiant')
+      .update({ nom })
+      .eq('id', editId)
+
+    editId = null
+  } else {
+    await supabase
+      .from('etudiant')
+      .insert({ nom })
+  }
+
+  document.getElementById("nom").value = ""
+  charger()
+}
+
+// DELETE
+window.supprimer = async function (id) {
+  await supabase
+    .from('etudiant')
+    .delete()
+    .eq('id', id)
+
+  charger()
+}
+
+// EDIT
+window.edit = function (id, nom) {
+  document.getElementById("nom").value = nom
+  editId = id
+}
+
+// SELECT
+window.selectEtudiant = async function (nom) {
+  alert("Étudiant sélectionné : " + nom)
+}
+
+// AFFICHAGE
+function afficher(data) {
+  let table = document.getElementById("table")
+  table.innerHTML = ""
+
+  data.forEach(e => {
+    table.innerHTML += `
+      <tr>
+        <td>${e.id}</td>
+        <td>${e.nom}</td>
+        <td>
+          <button onclick="edit(${e.id}, '${e.nom}')">Edit</button>
+          <button onclick="supprimer(${e.id})">Delete</button>
+          <button onclick="selectEtudiant('${e.nom}')">Select</button>
+        </td>
+      </tr>
+    `
+  })
+}
+</script>
+
+</body>
+</html>
